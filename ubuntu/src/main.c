@@ -33,7 +33,6 @@ struct Session {
     FdSession   *fd_sess;
     VtePty      *pty;        /* SSH / ローカル用の自前 pty */
     GPid         child_pid;
-    guint        child_watch;  /* g_child_watch_add のソース ID */
     ConnParams   conn;
     gboolean     has_conn;     /* 一度でも接続を開始したか */
     gboolean     connected;
@@ -42,6 +41,8 @@ struct Session {
     guint        reconnect_try;
     FILE        *logf;
     gchar       *status_text;
+    gboolean     spawn_pending; /* pty spawn が未完了 (Session はまだ解放しない) */
+    gboolean     destroyed;     /* spawn_pending 中にタブが消えた */
 };
 
 static gboolean serial_reconnect_cb(gpointer data);
@@ -129,15 +130,10 @@ static void session_disconnect(Session *s)
         g_source_remove(s->reconnect_src);
         s->reconnect_src = 0;
     }
-    /* 子プロセスの監視は先に外す: タブ破棄後に発火すると解放済み
-       Session を触ってクラッシュする */
-    if (s->child_watch != 0) {
-        g_source_remove(s->child_watch);
-        s->child_watch = 0;
-    }
     if (s->child_pid > 0) {
+        /* reap は VTE に任せる (DO_NOT_REAP_CHILD は VTE が無視する)。
+           死んだあとなら kill は失敗するだけで無害。 */
         kill(s->child_pid, SIGHUP);
-        g_spawn_close_pid(s->child_pid);
         s->child_pid = 0;
     }
     if (s->fd_sess != NULL) {
@@ -225,30 +221,29 @@ static void attach_fd_session(Session *s, int fd, gboolean telnet)
 
 /* ---- pty spawn: SSH とローカルシェル共通 ---------------------------- */
 
-static void child_watch_cb(GPid pid, int status, gpointer data)
-{
-    Session *s = data;
-    /* 発火したソースは自動で消えるので ID だけクリアする */
-    s->child_watch = 0;
-    s->child_pid = 0;
-    g_spawn_close_pid(pid);
-    (void)status;
-}
-
 static void pty_spawn_cb(GObject *src, GAsyncResult *res, gpointer data)
 {
     VtePty *pty = VTE_PTY(src);
     Session *s = data;
     GError *err = NULL;
     GPid pid = 0;
+    s->spawn_pending = FALSE;
     if (!vte_pty_spawn_finish(pty, res, &pid, &err)) {
-        show_error(s, err->message);
         g_error_free(err);
-        g_clear_object(&s->pty);
+        if (s->destroyed) {
+            g_free(s);          /* タブはもう無い: 残りの解放だけする */
+        } else {
+            show_error(s, err->message);
+            g_clear_object(&s->pty);
+        }
+        return;
+    }
+    if (s->destroyed) {
+        kill(pid, SIGHUP);      /* 表示先が無いので子だけ止める */
+        g_free(s);
         return;
     }
     s->child_pid = pid;
-    s->child_watch = g_child_watch_add(pid, child_watch_cb, s);
     gtk_widget_grab_focus(GTK_WIDGET(s->term));
 }
 
@@ -275,8 +270,11 @@ static gboolean spawn_in_pty(Session *s, char **argv)
     envv = g_environ_setenv(envv, "COLORTERM", "truecolor", TRUE);
 
     attach_fd_session(s, vte_pty_get_fd(s->pty), FALSE);
+    /* DO_NOT_REAP_CHILD は VTE が無視するフラグなので付けない。
+       子の reap は VTE が行う。 */
+    s->spawn_pending = TRUE;
     vte_pty_spawn_async(s->pty, g_get_home_dir(), argv, envv,
-        G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD,
+        G_SPAWN_SEARCH_PATH,
         NULL, NULL, NULL, -1, NULL,
         pty_spawn_cb, s);
     g_strfreev(envv);
@@ -779,10 +777,31 @@ static void on_window_size_changed(VteTerminal *term, guint w, guint h,
     }
 }
 
+/* ページの destroy シグナル: この時点では term がまだ有効なので、
+   fd_session (term の commit ハンドラ等) を確実に外せる。
+   set_data_full の notify では子 widget が先に破棄されて間に合わない。 */
+static void on_page_destroy(GtkWidget *w, gpointer data)
+{
+    (void)w;
+    Session *s = data;
+    session_disconnect(s);
+    stop_logging(s);
+}
+
 static void session_free(gpointer data)
 {
     Session *s = data;
-    session_disconnect(s);
+    if (s->spawn_pending) {
+        /* spawn コールバックがまだ来るので Session は解放せず、
+           destroyed だけ立てる。残りの解放は pty_spawn_cb に任せる。 */
+        s->destroyed = TRUE;
+        session_disconnect(s);
+        stop_logging(s);
+        conn_params_clear(&s->conn);
+        g_clear_pointer(&s->status_text, g_free);
+        return;
+    }
+    session_disconnect(s);   /* destroy で済んでいても安全 (冪等) */
     stop_logging(s);
     conn_params_clear(&s->conn);
     g_free(s->status_text);
@@ -841,6 +860,7 @@ static Session *session_new_tab(App *a)
     gtk_widget_show_all(tab);
 
     g_object_set_data_full(G_OBJECT(hbox), "session", s, session_free);
+    g_signal_connect(hbox, "destroy", G_CALLBACK(on_page_destroy), s);
     gtk_notebook_append_page(a->notebook, hbox, tab);
     gtk_notebook_set_tab_reorderable(a->notebook, hbox, TRUE);
     gtk_widget_show_all(hbox);
