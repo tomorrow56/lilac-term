@@ -104,7 +104,7 @@ static void set_tab_title(Session *s)
                                : g_strdup("未接続");
     gtk_label_set_text(GTK_LABEL(s->tab_label), title);
     if (s == current_session(s->app)) {
-        gchar *wt = g_strdup_printf("Tera Term Ubuntu — %s", title);
+        gchar *wt = g_strdup_printf("Lilac Term — %s", title);
         gtk_window_set_title(GTK_WINDOW(s->app->win), wt);
         g_free(wt);
     }
@@ -121,12 +121,12 @@ static void refresh_ui_for(App *a, Session *s)
                                             : "未接続");
     if (s != NULL && s->has_conn) {
         gchar *title = conn_title(&s->conn);
-        gchar *wt = g_strdup_printf("Tera Term Ubuntu — %s", title);
+        gchar *wt = g_strdup_printf("Lilac Term — %s", title);
         gtk_window_set_title(GTK_WINDOW(a->win), wt);
         g_free(wt);
         g_free(title);
     } else {
-        gtk_window_set_title(GTK_WINDOW(a->win), "Tera Term Ubuntu");
+        gtk_window_set_title(GTK_WINDOW(a->win), "Lilac Term");
     }
     update_menu_state(a, s);
 }
@@ -625,16 +625,17 @@ static void on_about(GtkWidget *w, gpointer data)
     (void)w;
     App *a = data;
     GtkWidget *d = gtk_about_dialog_new();
-    gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(d), "Tera Term Ubuntu");
+    gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(d), "Lilac Term");
     gtk_about_dialog_set_version(GTK_ABOUT_DIALOG(d), "0.2.1");
     gtk_about_dialog_set_comments(GTK_ABOUT_DIALOG(d),
         "GTK + VTE で実装した Ubuntu 向け端末エミュレータ。\n"
         "シリアル / SSH / Telnet / ローカルシェルに対応。\n"
+        "Tera Term の使い勝手を参考にした非公式の再実装です。\n"
         "TeraTerm Project の製品ではありません。");
     gtk_about_dialog_set_license_type(GTK_ABOUT_DIALOG(d),
                                       GTK_LICENSE_BSD);
     gtk_about_dialog_set_logo_icon_name(GTK_ABOUT_DIALOG(d),
-                                        "tera-term-ubuntu");
+                                        "lilac-term");
     gtk_window_set_transient_for(GTK_WINDOW(d), GTK_WINDOW(a->win));
     gtk_dialog_run(GTK_DIALOG(d));
     gtk_widget_destroy(d);
@@ -694,7 +695,7 @@ static GtkWidget *build_menubar(App *a, GtkAccelGroup *accel)
 
     /* ヘルプ */
     GtkWidget *m_help = gtk_menu_new();
-    menu_item("Tera Term Ubuntu について(_A)", G_CALLBACK(on_about), a, m_help);
+    menu_item("Lilac Term について(_A)", G_CALLBACK(on_about), a, m_help);
 
     const struct { const char *label; GtkWidget **menu; } tops[] = {
         {"ファイル(_F)", &m_file},
@@ -831,7 +832,7 @@ static void on_activate(GtkApplication *gapp, gpointer data)
 
     GtkWidget *win = gtk_application_window_new(gapp);
     a->win = GTK_APPLICATION_WINDOW(win);
-    gtk_window_set_title(GTK_WINDOW(win), "Tera Term Ubuntu");
+    gtk_window_set_title(GTK_WINDOW(win), "Lilac Term");
     gtk_window_set_default_size(GTK_WINDOW(win), 800, 520);
 
     gchar *font = config_load_font();
@@ -887,9 +888,9 @@ static void on_switch_page(GtkNotebook *nb, GtkWidget *page, guint n,
 int main(int argc, char **argv)
 {
     setlocale(LC_ALL, "");
-    gtk_window_set_default_icon_name("tera-term-ubuntu");
+    gtk_window_set_default_icon_name("lilac-term");
     GtkApplication *app = gtk_application_new(
-        "com.github.teraterm.Ubuntu", G_APPLICATION_NON_UNIQUE);
+        "io.github.tomorrow56.lilac_term", G_APPLICATION_NON_UNIQUE);
     g_signal_connect(app, "activate", G_CALLBACK(on_activate), NULL);
     int status = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);

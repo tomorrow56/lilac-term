@@ -1,22 +1,24 @@
-# Tera Term Ubuntu
+# Lilac Term
 
-**Tera Term の Ubuntu 版です。** シリアル通信・SSH・Telnet・ローカルシェルが Ubuntu で使える端末アプリです。GTK + VTE で新規に実装しています (Windows 版のソースを移植したものではありません)。
+**Lilac Term は Ubuntu 向けの端末アプリです。** シリアル通信・SSH・Telnet・ローカルシェルが Ubuntu で使え、複数接続をタブで切り替えられます。GTK + VTE で新規に実装しています。
 
-> **Tera Term Ubuntu は、[teraterm-mac/teraterm-mac](https://github.com/teraterm-mac/teraterm-mac) (TeraTermProject/teraterm の fork) を fork し、Ubuntu 向けに作り直したものです。** Windows 版を開発している TeraTerm Project の製品ではありません。
+> Tera Term の使い勝手を参考にした**非公式の再実装**です。
+> TeraTerm Project の製品ではありません。
+> (旧名: Tera Term Ubuntu。元は [teraterm-mac/teraterm-mac](https://github.com/teraterm-mac/teraterm-mac) の fork でした)
 >
-> 不具合・要望は **[このリポジトリの Issues](https://github.com/tomorrow56/teraterm-Ubuntu/issues)** へお願いします。
+> 不具合・要望は **[このリポジトリの Issues](https://github.com/tomorrow56/lilac-term/issues)** へお願いします。
 
-- ダウンロード: **[Releases](https://github.com/tomorrow56/teraterm-Ubuntu/releases)** から `tera-term-ubuntu_<版>_amd64.deb` を取得
+- ダウンロード: **[Releases](https://github.com/tomorrow56/lilac-term/releases)** から `lilac-term_<版>_amd64.deb` を取得
 - ソース: [`ubuntu/`](ubuntu/) (C / GTK3 / VTE)
 - 対応: Ubuntu 22.04 / 24.04 (amd64)
 
 ## インストール
 
 ```sh
-sudo apt install ./tera-term-ubuntu_<版>_amd64.deb
+sudo apt install ./lilac-term_<版>_amd64.deb
 ```
 
-アプリメニューから「Tera Term Ubuntu」で起動できます。
+アプリメニューから「Lilac Term」で起動できます。
 
 ## できること
 
@@ -25,9 +27,9 @@ sudo apt install ./tera-term-ubuntu_<版>_amd64.deb
 | 接続 | シリアルポート / SSH (システムの `ssh` を使用、ユーザー名・ポート・秘密鍵指定) / Telnet / ローカルシェル。複数接続はタブで切り替え |
 | 端末 | VTE による VT100/xterm 互換 (256 色・TrueColor、スクロールバック 10000 行、縦スクロールバー) |
 | メニュー | Tera Term 風メニューバー (ファイル/編集/設定/コントロール/ヘルプ) |
-| ログ | 受信データをファイルに保存 (全接続種別) |
+| ログ | 受信データをファイルに保存 (全接続種別、タブごと) |
 | シリアル | ボーレート・データ長・パリティ・ストップビット、切断時の自動再接続、Break 送信 |
-| 設定 | 前回の接続先・フォントを `~/.config/tera-term-ubuntu/config.ini` に保存 |
+| 設定 | 前回の接続先・フォントを `~/.config/lilac-term/config.ini` に保存 (旧 `~/.config/tera-term-ubuntu/` から自動移行) |
 
 まだないもの: TTL マクロ、X/Y/ZMODEM などのファイル転送、文字コード変換 (現在 UTF-8 固定)、接続リスト (ttpmenu 相当)。
 
@@ -39,7 +41,7 @@ sudo apt install ./tera-term-ubuntu_<版>_amd64.deb
 sudo apt install build-essential meson libgtk-3-dev libvte-2.91-dev
 cd ubuntu
 meson setup build && meson compile -C build
-./build/tera-term-ubuntu
+./build/lilac-term
 ./packaging/build-deb.sh   # dist/ に .deb を作る
 ```
 
@@ -47,7 +49,7 @@ meson setup build && meson compile -C build
 
 ## このリポジトリについて
 
-- **`ubuntu/`** — Tera Term Ubuntu (このプロジェクト)
-- **`macos/`** — 元になった Tera Term Mac (Swift / AppKit。MIT License)
+- **`ubuntu/`** — Lilac Term (このプロジェクト)
+- **`macos/`** — fork 元の Tera Term Mac (Swift / AppKit。MIT License)。このプロジェクトのコードではありません
 - それ以外 — 元の Tera Term (Windows 版) のソース。元のライセンス ([LICENSE.md](LICENSE.md), BSD 3-Clause) のまま
   - 元の README は [README.teraterm.md](README.teraterm.md) にあります

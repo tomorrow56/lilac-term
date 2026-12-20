@@ -31,7 +31,7 @@ void conn_params_clear(ConnParams *p);
 /* 接続ダイアログ。OK なら TRUE を返し out に結果を入れる。 */
 gboolean connect_dialog_run(GtkWindow *parent, ConnParams *out);
 
-/* ~/.config/tera-term-ubuntu/config.ini の読み書き */
+/* ~/.config/lilac-term/config.ini の読み書き (旧 tera-term-ubuntu は移行) */
 void   config_load_last(ConnParams *p);
 void   config_save_last(const ConnParams *p);
 gchar *config_load_font(void);   /* NULL なら未設定 */

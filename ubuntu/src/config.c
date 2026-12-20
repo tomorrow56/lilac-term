@@ -1,9 +1,31 @@
 #include "session.h"
 
+#include <glib/gstdio.h> /* g_rename */
+
 static gchar *config_path(void)
 {
     return g_build_filename(g_get_user_config_dir(),
-                            "tera-term-ubuntu", "config.ini", NULL);
+                            "lilac-term", "config.ini", NULL);
+}
+
+/* 旧名 (tera-term-ubuntu) の設定があれば新パスへ移す。
+   初回アクセス時に一度だけ呼ぶ。 */
+static void config_migrate(void)
+{
+    gchar *old_dir = g_build_filename(g_get_user_config_dir(),
+                                      "tera-term-ubuntu", NULL);
+    gchar *old_path = g_build_filename(old_dir, "config.ini", NULL);
+    gchar *new_path = config_path();
+    if (g_file_test(old_path, G_FILE_TEST_EXISTS) &&
+        !g_file_test(new_path, G_FILE_TEST_EXISTS)) {
+        gchar *dir = g_path_get_dirname(new_path);
+        g_mkdir_with_parents(dir, 0700);
+        g_rename(old_path, new_path);
+        g_free(dir);
+    }
+    g_free(new_path);
+    g_free(old_path);
+    g_free(old_dir);
 }
 
 void conn_params_init(ConnParams *p)
@@ -29,6 +51,7 @@ void conn_params_clear(ConnParams *p)
 
 void config_load_last(ConnParams *p)
 {
+    config_migrate();
     gchar *path = config_path();
     GKeyFile *kf = g_key_file_new();
     if (g_key_file_load_from_file(kf, path, G_KEY_FILE_NONE, NULL)) {
@@ -54,6 +77,7 @@ void config_load_last(ConnParams *p)
 
 gchar *config_load_font(void)
 {
+    config_migrate();
     gchar *path = config_path();
     GKeyFile *kf = g_key_file_new();
     gchar *font = NULL;
