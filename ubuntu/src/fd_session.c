@@ -35,6 +35,7 @@ struct FdSession {
     FdCloseCb    on_close;
     gpointer     on_close_data;
     FILE        *logf;
+    gboolean     owns_fd;  /* FALSE なら close で fd を閉じない (VtePty 所有など) */
 };
 
 static void fd_write_all(FdSession *s, const void *buf, gsize len)
@@ -176,6 +177,7 @@ FdSession *fd_session_new(VteTerminal *term, int read_fd, int write_fd,
     s->write_fd = write_fd;
     s->telnet = telnet;
     s->tel_state = TEL_DATA;
+    s->owns_fd = TRUE;
 
     GIOChannel *ch = g_io_channel_unix_new(read_fd);
     g_io_channel_set_encoding(ch, NULL, NULL);
@@ -204,7 +206,9 @@ void fd_session_close(FdSession *s)
         s->watch_id = 0;
     }
     if (s->read_fd >= 0) {
-        close(s->read_fd);
+        if (s->owns_fd) {
+            close(s->read_fd);
+        }
         s->read_fd = -1;
     }
     if (s->write_fd >= 0 && s->write_fd != s->read_fd) {
@@ -225,6 +229,11 @@ void fd_session_set_on_close(FdSession *s, FdCloseCb cb, gpointer data)
 void fd_session_set_log(FdSession *s, FILE *f)
 {
     s->logf = f;
+}
+
+void fd_session_set_owns_fd(FdSession *s, gboolean owns)
+{
+    s->owns_fd = owns;
 }
 
 int fd_session_fd(FdSession *s)

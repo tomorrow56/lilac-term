@@ -270,6 +270,9 @@ static gboolean spawn_in_pty(Session *s, char **argv)
     envv = g_environ_setenv(envv, "COLORTERM", "truecolor", TRUE);
 
     attach_fd_session(s, vte_pty_get_fd(s->pty), FALSE);
+    /* pty の fd は VtePty の finalize が閉じる。こちらで close すると
+       二重 close になり、再利用された fd 番号を誤って閉じ得る */
+    fd_session_set_owns_fd(s->fd_sess, FALSE);
     /* DO_NOT_REAP_CHILD は VTE が無視するフラグなので付けない。
        子の reap は VTE が行う。 */
     s->spawn_pending = TRUE;
@@ -812,9 +815,11 @@ static void on_tab_close_clicked(GtkButton *b, gpointer data)
 {
     (void)b;
     Session *s = data;
-    int n = gtk_notebook_page_num(s->app->notebook, s->page);
-    gtk_notebook_remove_page(s->app->notebook, n);
-    refresh_ui(s->app);
+    /* remove_page で s は解放されるので、触るものは先に取っておく */
+    App *a = s->app;
+    int n = gtk_notebook_page_num(a->notebook, s->page);
+    gtk_notebook_remove_page(a->notebook, n);
+    refresh_ui(a);
 }
 
 static Session *session_new_tab(App *a)

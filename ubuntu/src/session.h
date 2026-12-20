@@ -74,5 +74,7 @@ void       fd_session_set_on_close(FdSession *s, FdCloseCb cb, gpointer data);
 /* 受信データをそのままファイルに記録 (NULL で停止) */
 void       fd_session_set_log(FdSession *s, FILE *f);
 int        fd_session_fd(FdSession *s);
+/* FALSE にすると close で fd を閉じない (fd の所有者が別にいる場合) */
+void       fd_session_set_owns_fd(FdSession *s, gboolean owns);
 
 #endif /* SESSION_H */
