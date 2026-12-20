@@ -33,6 +33,7 @@ struct Session {
     FdSession   *fd_sess;
     VtePty      *pty;        /* SSH / ローカル用の自前 pty */
     GPid         child_pid;
+    guint        child_watch;  /* g_child_watch_add のソース ID */
     ConnParams   conn;
     gboolean     has_conn;     /* 一度でも接続を開始したか */
     gboolean     connected;
@@ -128,6 +129,12 @@ static void session_disconnect(Session *s)
         g_source_remove(s->reconnect_src);
         s->reconnect_src = 0;
     }
+    /* 子プロセスの監視は先に外す: タブ破棄後に発火すると解放済み
+       Session を触ってクラッシュする */
+    if (s->child_watch != 0) {
+        g_source_remove(s->child_watch);
+        s->child_watch = 0;
+    }
     if (s->child_pid > 0) {
         kill(s->child_pid, SIGHUP);
         g_spawn_close_pid(s->child_pid);
@@ -221,6 +228,8 @@ static void attach_fd_session(Session *s, int fd, gboolean telnet)
 static void child_watch_cb(GPid pid, int status, gpointer data)
 {
     Session *s = data;
+    /* 発火したソースは自動で消えるので ID だけクリアする */
+    s->child_watch = 0;
     s->child_pid = 0;
     g_spawn_close_pid(pid);
     (void)status;
@@ -239,7 +248,7 @@ static void pty_spawn_cb(GObject *src, GAsyncResult *res, gpointer data)
         return;
     }
     s->child_pid = pid;
-    g_child_watch_add(pid, child_watch_cb, s);
+    s->child_watch = g_child_watch_add(pid, child_watch_cb, s);
     gtk_widget_grab_focus(GTK_WIDGET(s->term));
 }
 
