@@ -39,6 +39,17 @@ void conn_params_init(ConnParams *p)
     p->stop_bits = 1;
 }
 
+void conn_params_copy(ConnParams *dst, const ConnParams *src)
+{
+    conn_params_clear(dst);
+    *dst = *src;
+    dst->host = g_strdup(src->host);
+    dst->user = g_strdup(src->user);
+    dst->keyfile = g_strdup(src->keyfile);
+    dst->device = g_strdup(src->device);
+    dst->name = g_strdup(src->name);
+}
+
 void conn_params_clear(ConnParams *p)
 {
     g_free(p->host);

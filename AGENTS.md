@@ -36,6 +36,8 @@ ubuntu/
     connect_dialog.c          「新しい接続」ダイアログ (SSH/Telnet/ローカル/シリアル)
                               Pick (MenuButton+Popover)、デバイス一覧、秘密鍵選択
     fd_session.c              fd と VTE をつなぐ FdSession + Telnet の IAC 処理 + ログ出力
+    hostlist.c                接続リスト (~/.config/lilac-term/hosts.ini、ttpmenu 相当)
+                              HostEntry、一覧/名前入力ダイアログ、conn_params_title
     serial.c / serial.h       termios 設定、デバイス列挙 (glob)
     tcp.c / tcp.h             GSocketClient で接続し fd を dup して返す (Telnet 用)
     config.c                  ~/.config/lilac-term/config.ini (GKeyFile) + 旧名からの移行
@@ -129,7 +131,8 @@ git config は変えない。今までは `git -c user.name="Devin" -c user.emai
 - SSH (ユーザー名・ポート・秘密鍵。参照ボタンで選べ、隠しファイル表示と `~/.ssh` のショートカット付き)
 - Telnet / ローカルシェル / シリアル (ボーレート 9600〜921600、データ長 7/8、パリティ、ストップビット)
   ※ 生 TCP 接続はユーザーの指示で削除し、代わりにローカルシェルにした (2026-12-04)
-- メニューバー: ファイル (新しい接続/ログ記録/切断/タブを閉じる/終了)、編集 (コピー/貼り付け/すべて選択/画面クリア/スクロールバック消去)、
+- **接続リスト** (ファイル→接続リスト / 現在の接続をリストに保存。`~/.config/lilac-term/hosts.ini`)
+- メニューバー: ファイル (新しい接続/接続リスト/リストに保存/ログ記録/切断/タブを閉じる/終了)、編集 (コピー/貼り付け/すべて選択/画面クリア/スクロールバック消去)、
   設定 (フォント)、コントロール (Break 送信/端末リセット)、ヘルプ (バージョン情報)
 - 縦スクロールバー、スクロールバック 10000 行、Ctrl+Shift+C/V
 - シリアル自動再接続、前回の接続先とフォントの保存、アイコン
@@ -149,8 +152,8 @@ git config は変えない。今までは `git -c user.name="Devin" -c user.emai
 - 改行コード (CR/CRLF) の送受信設定、ローカルエコー、BS/DEL の切り替えが無い
 - `tcp_connect` は同期接続 (最大 15 秒 UI が止まる)。非同期にしたい (Telnet でのみ使用)
 - シリアルの送信は EAGAIN のとき `usleep(1000)` で待つだけ
-- タブや複数ウインドウ、接続リスト (ttpmenu 相当)、TTL マクロ、X/Y/ZMODEM は未実装
-  (タブは v0.2.0 で実装済み。Mac 版の `macos/Sources/CTeraFile` は C なので、ファイル転送には使えるかもしれない)
+- TTL マクロ、X/Y/ZMODEM は未実装
+  (Mac 版の `macos/Sources/CTeraFile` は C なので、ファイル転送には使えるかもしれない)
 - deb は amd64 だけ。arm64 (Raspberry Pi など) が要るなら CI に matrix を足す
 - deb を git に入れているので履歴が大きくなる。Releases だけにするか、ユーザーと相談
 - GitHub Actions で Node.js 20 の非推奨の警告が出ている (`actions/checkout@v4`, `upload-artifact@v4`)。動作には影響なし

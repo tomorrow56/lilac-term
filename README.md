@@ -29,9 +29,10 @@ sudo apt install ./lilac-term_<版>_amd64.deb
 | メニュー | Tera Term 風メニューバー (ファイル/編集/設定/コントロール/ヘルプ) |
 | ログ | 受信データをファイルに保存 (全接続種別、タブごと) |
 | シリアル | ボーレート・データ長・パリティ・ストップビット、切断時の自動再接続、Break 送信 |
+| 接続リスト | 接続先を名前付きで保存・呼び出し (`~/.config/lilac-term/hosts.ini`、ttpmenu 相当) |
 | 設定 | 前回の接続先・フォントを `~/.config/lilac-term/config.ini` に保存 (旧 `~/.config/tera-term-ubuntu/` から自動移行) |
 
-まだないもの: TTL マクロ、X/Y/ZMODEM などのファイル転送、文字コード変換 (現在 UTF-8 固定)、接続リスト (ttpmenu 相当)。
+まだないもの: TTL マクロ、X/Y/ZMODEM などのファイル転送、文字コード変換 (現在 UTF-8 固定)。
 
 詳しくは [ubuntu/README.md](ubuntu/README.md) を見てください。
 

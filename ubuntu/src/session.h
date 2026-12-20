@@ -27,9 +27,29 @@ typedef struct {
 
 void conn_params_init(ConnParams *p);
 void conn_params_clear(ConnParams *p);
+void conn_params_copy(ConnParams *dst, const ConnParams *src);
+
+/* 接続の表示名 ("SSH: user@host" など)。g_free すること */
+gchar *conn_params_title(const ConnParams *p);
 
 /* 接続ダイアログ。OK なら TRUE を返し out に結果を入れる。 */
 gboolean connect_dialog_run(GtkWindow *parent, ConnParams *out);
+
+/* 接続リスト (ttpmenu 相当): ~/.config/lilac-term/hosts.ini */
+typedef struct {
+    gchar     *name;
+    ConnParams params;
+} HostEntry;
+
+GPtrArray *host_list_load(void);            /* HostEntry* の配列 (host_entry_free) */
+void       host_entry_free(gpointer e);
+void       host_list_add(const char *name, const ConnParams *p); /* 同名は上書き */
+void       host_list_remove(const char *name);
+
+/* 接続リストダイアログ。「接続」を選んだら TRUE で out に複製を入れる */
+gboolean hostlist_dialog_run(GtkWindow *parent, ConnParams *out);
+/* 名前入力ダイアログ。OK なら新しい gchar*、キャンセルは NULL */
+gchar   *host_name_dialog_run(GtkWindow *parent, const char *initial);
 
 /* ~/.config/lilac-term/config.ini の読み書き (旧 tera-term-ubuntu は移行) */
 void   config_load_last(ConnParams *p);

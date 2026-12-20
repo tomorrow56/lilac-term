@@ -19,6 +19,7 @@ struct App {
     GtkWidget             *menu_break;    /* Break 送信 */
     GtkWidget             *menu_disc;     /* 切断 */
     GtkWidget             *menu_close;    /* タブを閉じる */
+    GtkWidget             *menu_save;     /* リストに保存 */
     PangoFontDescription  *font;
     gboolean               updating_menu; /* メニュー状態の反映中 */
 };
@@ -72,6 +73,8 @@ static void update_menu_state(App *a, Session *s)
     gtk_widget_set_sensitive(a->menu_break,
         s != NULL && s->connected && s->conn.type == CONN_SERIAL);
     gtk_widget_set_sensitive(a->menu_close, s != NULL);
+    gtk_widget_set_sensitive(a->menu_save,
+        s != NULL && s->connected && s->has_conn);
     /* ログ記録チェックは現在のタブの状態に合わせる */
     a->updating_menu = TRUE;
     gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(a->menu_log),
@@ -79,28 +82,9 @@ static void update_menu_state(App *a, Session *s)
     a->updating_menu = FALSE;
 }
 
-/* タブ見出しとウインドウタイトル用の接続名 */
-static gchar *conn_title(const ConnParams *p)
-{
-    switch (p->type) {
-    case CONN_SSH:
-        return g_strdup_printf("SSH: %s%s%s",
-                               p->user != NULL ? p->user : "",
-                               p->user != NULL ? "@" : "",
-                               p->host);
-    case CONN_TELNET:
-        return g_strdup_printf("Telnet: %s", p->host);
-    case CONN_LOCAL:
-        return g_strdup("ローカル");
-    case CONN_SERIAL:
-        return g_strdup_printf("シリアル: %s", p->device);
-    }
-    return g_strdup("接続");
-}
-
 static void set_tab_title(Session *s)
 {
-    gchar *title = s->has_conn ? conn_title(&s->conn)
+    gchar *title = s->has_conn ? conn_params_title(&s->conn)
                                : g_strdup("未接続");
     gtk_label_set_text(GTK_LABEL(s->tab_label), title);
     if (s == current_session(s->app)) {
@@ -120,7 +104,7 @@ static void refresh_ui_for(App *a, Session *s)
         s != NULL && s->status_text != NULL ? s->status_text
                                             : "未接続");
     if (s != NULL && s->has_conn) {
-        gchar *title = conn_title(&s->conn);
+        gchar *title = conn_params_title(&s->conn);
         gchar *wt = g_strdup_printf("Lilac Term — %s", title);
         gtk_window_set_title(GTK_WINDOW(a->win), wt);
         g_free(wt);
@@ -345,7 +329,7 @@ static void start_connection(Session *s, const ConnParams *p)
 
     switch (p->type) {
     case CONN_SSH:
-        msg = conn_title(p);
+        msg = conn_params_title(p);
         set_status(s, msg);
         connect_ssh(s, p);
         break;
@@ -386,6 +370,23 @@ static void start_connection(Session *s, const ConnParams *p)
     gtk_widget_grab_focus(GTK_WIDGET(s->term));
 }
 
+/* p の所有権を取って接続を開始する (呼び出し側で clear しない) */
+static void open_connection(App *a, ConnParams *p)
+{
+    /* 未接続のタブは再利用し、接続中なら新しいタブを足す */
+    Session *s = current_session(a);
+    if (s == NULL || s->connected) {
+        s = session_new_tab(a);
+    } else {
+        session_disconnect(s);
+    }
+    conn_params_clear(&s->conn);
+    s->conn = *p;
+    s->has_conn = TRUE;
+    set_tab_title(s);
+    start_connection(s, &s->conn);
+}
+
 static void do_new_connection(App *a)
 {
     ConnParams p;
@@ -395,19 +396,7 @@ static void do_new_connection(App *a)
         return;
     }
     config_save_last(&p);
-
-    /* 未接続のタブは再利用し、接続中なら新しいタブを足す */
-    Session *s = current_session(a);
-    if (s == NULL || s->connected) {
-        s = session_new_tab(a);
-    } else {
-        session_disconnect(s);
-    }
-    conn_params_clear(&s->conn);
-    s->conn = p;
-    s->has_conn = TRUE;
-    set_tab_title(s);
-    start_connection(s, &s->conn);
+    open_connection(a, &p);
 }
 
 /* ---- ファイルメニュー --------------------------------------------- */
@@ -416,6 +405,39 @@ static void on_new_connection(GtkWidget *w, gpointer data)
 {
     (void)w;
     do_new_connection(data);
+}
+
+static void on_host_list(GtkWidget *w, gpointer data)
+{
+    (void)w;
+    App *a = data;
+    ConnParams p;
+    conn_params_init(&p);
+    if (!hostlist_dialog_run(GTK_WINDOW(a->win), &p)) {
+        conn_params_clear(&p);
+        return;
+    }
+    config_save_last(&p);
+    open_connection(a, &p);
+}
+
+static void on_save_to_list(GtkWidget *w, gpointer data)
+{
+    (void)w;
+    Session *s = current_session(data);
+    if (s == NULL || !s->has_conn) {
+        return;
+    }
+    gchar *initial = conn_params_title(&s->conn);
+    gchar *name = host_name_dialog_run(GTK_WINDOW(s->app->win), initial);
+    g_free(initial);
+    if (name != NULL) {
+        host_list_add(name, &s->conn);
+        gchar *msg = g_strdup_printf("接続リストに保存しました: %s", name);
+        set_status(s, msg);
+        g_free(msg);
+        g_free(name);
+    }
 }
 
 static void on_disconnect(GtkWidget *w, gpointer data)
@@ -664,6 +686,9 @@ static GtkWidget *build_menubar(App *a, GtkAccelGroup *accel)
     mi = menu_item("新しい接続(_N)...", G_CALLBACK(on_new_connection), a, m_file);
     gtk_widget_add_accelerator(mi, "activate", accel,
         GDK_KEY_N, GDK_CONTROL_MASK | GDK_SHIFT_MASK, GTK_ACCEL_VISIBLE);
+    menu_item("接続リスト(_S)...", G_CALLBACK(on_host_list), a, m_file);
+    a->menu_save = menu_item("現在の接続をリストに保存(_A)",
+                             G_CALLBACK(on_save_to_list), a, m_file);
     a->menu_log = gtk_check_menu_item_new_with_mnemonic("ログ記録(_L)...");
     g_signal_connect(a->menu_log, "toggled", G_CALLBACK(on_log_toggled), a);
     gtk_menu_shell_append(GTK_MENU_SHELL(m_file), a->menu_log);

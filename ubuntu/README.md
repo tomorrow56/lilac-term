@@ -16,10 +16,11 @@ Windows 版のソースを移植したものではなく、GTK + VTE で新規�
 | 操作 | Tera Term 風メニューバー (ファイル/編集/設定/コントロール/ヘルプ)、Ctrl+Shift+C/V でコピー/貼り付け、マウス自動非表示 |
 | ログ | 「ログ記録」で受信データをファイルに保存 (全接続種別、タブごとに設定) |
 | シリアル | 切断時の自動再接続、Break 送信 (コントロールメニュー) |
+| 接続リスト | 接続先を名前付きで `~/.config/lilac-term/hosts.ini` に保存・呼び出し (ttpmenu 相当) |
 | 設定 | 前回使った接続先とフォントを `~/.config/lilac-term/config.ini` に保存 (旧 `~/.config/tera-term-ubuntu/` から自動移行) |
 
 まだないもの: TTL マクロ、X/Y/ZMODEM などのファイル転送、
-文字コード変換 (現在 UTF-8 固定)、接続リスト (ttpmenu 相当)。
+文字コード変換 (現在 UTF-8 固定)。
 
 ## ビルド (Ubuntu 22.04 / 24.04)
 
@@ -46,6 +47,7 @@ ubuntu/
     main.c            アプリ本体・ウインドウ・タブ・接続の振り分け
     connect_dialog.c  「新しい接続」ダイアログ (SSH/Telnet/ローカル/シリアル)
     fd_session.c      fd ↔ VTE のブリッジ + Telnet 最小ネゴシエーション
+    hostlist.c        接続リスト (hosts.ini の読み書き + ダイアログ)
     serial.c          シリアルポート (termios)
     tcp.c             TCP 接続
     config.c          前回設定の保存/読み込み (旧名からの移行あり)
