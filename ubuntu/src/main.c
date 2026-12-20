@@ -658,7 +658,7 @@ static void on_about(GtkWidget *w, gpointer data)
     App *a = data;
     GtkWidget *d = gtk_about_dialog_new();
     gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(d), "Lilac Term");
-    gtk_about_dialog_set_version(GTK_ABOUT_DIALOG(d), "0.3.0");
+    gtk_about_dialog_set_version(GTK_ABOUT_DIALOG(d), "0.4.0");
     gtk_about_dialog_set_comments(GTK_ABOUT_DIALOG(d),
         "GTK + VTE で実装した Ubuntu 向け端末エミュレータ。\n"
         "シリアル / SSH / Telnet / ローカルシェルに対応。\n"
