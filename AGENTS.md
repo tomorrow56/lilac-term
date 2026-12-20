@@ -61,6 +61,11 @@ ubuntu/README.md              詳しい README
   ページ widget の `g_object_set_data_full("session")` で管理。メニューは現在タブに作用する
   - 未接続タブは次の「新しい接続」で再利用。接続中のタブで新しい接続を選ぶと新タブが足される
   - 注意: GtkNotebook の `switch-page` は RUN_LAST で、ハンドラ内の `get_current_page` は切替前を返す。ページは引数を使うこと
+  - **タブ破棄時の UAF に注意**: `gtk_notebook_remove_page` は page 破棄 → `Session` 解放。ハンドラ内で
+    remove_page した後に `Session` を触らないこと (v0.4.0 で修正した「×」ボタンのクラッシュ)。
+    `Session` の disconnect は page の `destroy` シグナルで行う (set_data_full の notify では term が死んでいる)
+  - pty の fd は VtePty が所有: `fd_session_set_owns_fd(FALSE)` で FdSession は close しない (二重 close 防止)
+  - `G_SPAWN_DO_NOT_REAP_CHILD` は VTE が無視する (VTE が子を reap)。自前の child watch/close_pid は付けない
 - すべての接続は **FdSession** を通す。
   - 受信: `g_io_add_watch` → (Telnet なら IAC を除く) → `vte_terminal_feed`。ログが有効ならファイルへも書く
   - 送信: VTE の `commit` シグナル → fd に `write`
@@ -120,10 +125,10 @@ git config は変えない。今までは `git -c user.name="Devin" -c user.emai
 
 ## 現在の状態 (2026-12-20 時点)
 
-- 最新リリースは **`v0.3.0`** (Lilac Term として最初のリリース、機能は v0.2.1 と同じ)。タグ v0.1.0〜v0.3.0
+- 最新リリースは **`v0.4.0`** (接続リスト追加 + タブ閉鎖クラッシュ修正)。タグ v0.1.0〜v0.4.0
 - リポジトリは `tomorrow56/lilac-term` にリネーム済み (旧 URL はリダイレクト)
 - 旧 `tera-term-ubuntu` deb パッケージは残っているので不要なら `sudo apt remove tera-term-ubuntu`
-- 次に出す版は **v0.3.1 / v0.4.0** から
+- 次に出す版は **v0.4.1 / v0.5.0** から
 
 ### できていること
 
