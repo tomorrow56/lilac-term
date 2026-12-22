@@ -9,7 +9,8 @@ ARCH=amd64
 PKG="dist/lilac-term_${VERSION}_${ARCH}.deb"
 
 meson setup build-deb --buildtype=release --prefix=/usr
-meson compile -C build-deb
+# ninja 直接呼び出し (meson compile は meson 0.54+ のため、20.04 の 0.53 では使えない)
+ninja -C build-deb
 
 ROOT=packaging/root
 rm -rf "$ROOT" dist

@@ -10,7 +10,7 @@
 
 - ダウンロード: **[Releases](https://github.com/tomorrow56/lilac-term/releases)** から `lilac-term_<版>_amd64.deb` を取得
 - ソース: [`ubuntu/`](ubuntu/) (C / GTK3 / VTE)
-- 対応: Ubuntu 22.04 / 24.04 (amd64)
+- 対応: Ubuntu 22.04 / 24.04 (amd64、提供する .deb はこれら向け。20.04 はソースからビルド)
 
 ## インストール
 
@@ -39,12 +39,14 @@ sudo apt install ./lilac-term_<版>_amd64.deb
 ## ビルド
 
 ```sh
-sudo apt install build-essential meson libgtk-3-dev libvte-2.91-dev
+sudo apt install build-essential meson ninja-build libgtk-3-dev libvte-2.91-dev
 cd ubuntu
-meson setup build && meson compile -C build
+meson setup build && ninja -C build
 ./build/lilac-term
 ./packaging/build-deb.sh   # dist/ に .deb を作る
 ```
+
+※ Ubuntu 20.04 でもビルド・実行できます (meson 0.53 では `meson compile` が無いので `ninja -C` を使う)。
 
 `ubuntu/**` への push で GitHub Actions が .deb をビルドします。
 

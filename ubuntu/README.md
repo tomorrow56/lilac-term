@@ -22,15 +22,18 @@ Windows 版のソースを移植したものではなく、GTK + VTE で新規�
 まだないもの: TTL マクロ、X/Y/ZMODEM などのファイル転送、
 文字コード変換 (現在 UTF-8 固定)。
 
-## ビルド (Ubuntu 22.04 / 24.04)
+## ビルド (Ubuntu 20.04 / 22.04 / 24.04)
 
 ```sh
-sudo apt install build-essential meson libgtk-3-dev libvte-2.91-dev
+sudo apt install build-essential meson ninja-build libgtk-3-dev libvte-2.91-dev
 cd ubuntu
 meson setup build
-meson compile -C build
+ninja -C build
 ./build/lilac-term
 ```
+
+Ubuntu 22.04 以降なら `ninja -C build` の代わりに `meson compile -C build` でもよい
+(20.04 の meson 0.53 には `meson compile` が無い)。
 
 インストールする場合:
 
